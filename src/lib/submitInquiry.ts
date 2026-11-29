@@ -1,4 +1,5 @@
-import type { InquiryPayload } from "./homepageInquiry";
+import { SOURCE_LABELS, type InquiryPayload } from "./homepageInquiry";
+import { trackLead } from "./metaPixel";
 
 export type SubmitInquiryResult =
   | { ok: true }
@@ -12,7 +13,13 @@ export async function submitInquiry(payload: InquiryPayload & { website?: string
       body: JSON.stringify(payload),
     });
 
-    if (response.ok) return { ok: true };
+    if (response.ok) {
+      trackLead({
+        content_name: SOURCE_LABELS[payload.source] ?? payload.source,
+        content_category: typeof payload.interest === "string" ? payload.interest : undefined,
+      });
+      return { ok: true };
+    }
 
     let error = "delivery_failed" as Exclude<SubmitInquiryResult, { ok: true }>["error"];
     try {
